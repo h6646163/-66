@@ -48,6 +48,8 @@ struct ContentView: View {
     @State private var customAvatar: Image?
     @State private var shortcutName = ""
     @State private var runShortcut = false
+    @State private var shakeEnabled = false
+    @State private var emergency = false
     var body: some View {
         NavigationStack {
             Form {
@@ -76,6 +78,13 @@ struct ContentView: View {
                             Task { if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) { customAvatar = Image(uiImage: ui) } }
                         }
                 }
+                Section("摇一摇 / 紧急来电") {
+                    Toggle("摇一摇触发来电", isOn: $shakeEnabled)
+                    Toggle("紧急来电模拟（警察/医院）", isOn: $emergency)
+                        .onChange(of: emergency) { _, v in
+                            if v { handle = "110"; callerName = "公安局"; useCustom = true }
+                        }
+                }
                 Section("接听后运行快捷指令") {
                     Toggle("启用", isOn: $runShortcut)
                     if runShortcut { TextField("快捷指令名称", text: $shortcutName) }
@@ -97,6 +106,11 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("假来电")
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("DeviceDidShake"))) { _ in
+                if shakeEnabled {
+                    Task { try? await simulator.simulate(handle: handle, type: type, callerName: useCustom ? callerName : nil, delay: 0) }
+                }
+            }
         }
     }
 }
@@ -104,4 +118,12 @@ struct ContentView: View {
 @main
 struct FakeCallApp: App {
     var body: some Scene { WindowGroup { ContentView() } }
+}
+
+extension UIWindow {
+    open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        if motion == .motionShake {
+            NotificationCenter.default.post(name: NSNotification.Name("DeviceDidShake"), object: nil)
+        }
+    }
 }

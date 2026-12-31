@@ -1,1 +1,23 @@
-
+name: Build IPA
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
+        run: |
+          xcodebuild -project FakeCall.xcodeproj -scheme FakeCall -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/FakeCall.app Payload/
+          zip -r FakeCall.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FakeCall-IPA
+          path: FakeCall.ipa

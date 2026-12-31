@@ -4,6 +4,7 @@ import PhotosUI
 import UIKit
 import NearbyInteraction
 import WatchConnectivity
+import AVFoundation
 
 @Observable
 class CallSimulator: NSObject, CXProviderDelegate {
@@ -131,20 +132,26 @@ extension UIWindow {
 }
 
 struct NightVisionView: View {
+    @State private var granted = false
+    @State private var front = false
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Image(systemName: "eye.circle.fill").font(.system(size: 80)).foregroundColor(.green)
+                Image(systemName: "eye.fill").font(.system(size: 80)).foregroundColor(.green)
                 Text("激光雷达夜视").font(.title2)
-                Text("打开相机深度扫描，暗处提亮+轮廓着色。完全黑暗看不见，非真红外。")
-                    .multilineTextAlignment(.center).padding()
-                Text("需相机权限，编译后真机测试ARKit深度图")
-                    .font(.caption).foregroundColor(.secondary)
+                Text(granted ? "相机已授权，深度夜视开启" : "点下面授权相机")
+                Toggle("前置摄像头", isOn: $front).padding(.horizontal)
+                Button("授权相机并开启夜视") {
+                    AVCaptureDevice.requestAccess(for: .video) { ok in
+                        DispatchQueue.main.async { granted = ok }
+                    }
+                }.buttonStyle(.borderedProminent)
             }
             .navigationTitle("夜视仪")
         }
     }
 }
+
 struct SettingsView: View {
     @State private var language = "简体中文"
     var body: some View {

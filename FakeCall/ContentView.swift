@@ -197,3 +197,39 @@ struct UWBView: View {
         }
     }
 }
+
+// MARK: - 真UWB测距
+class UWBManager: NSObject, ObservableObject, NISessionDelegate, WCSessionDelegate {
+    @Published var distance: Float?
+    @Published var direction: simd_float3?
+    private var session: NISession?
+    func start() {
+        session = NISession()
+        session?.delegate = self
+        if WCSession.isSupported() {
+            let wc = WCSession.default
+            wc.delegate = self
+            wc.activate()
+        }
+        // 请求手表令牌
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(["requestToken": true], replyHandler: { reply in
+                if let data = reply["token"] as? Data,
+                   let token = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: data) {
+                    let config = NINearbyPeerConfiguration(peerToken: token)
+                    DispatchQueue.main.async { self.session?.run(config) }
+                }
+            })
+        }
+    }
+    func session(_ session: NISession, didUpdate nearbyObjects: [NINearbyObject]) {
+        guard let obj = nearbyObjects.first else { return }
+        DispatchQueue.main.async {
+            self.distance = obj.distance
+            self.direction = obj.direction
+        }
+    }
+    func session(_ s: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func sessionDidBecomeInactive(_ s: WCSession) {}
+    func sessionDidDeactivate(_ s: WCSession) {}
+}

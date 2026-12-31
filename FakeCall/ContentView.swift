@@ -107,7 +107,7 @@ struct CallView: View {
                     if !msg.isEmpty { Text(msg) }
                 }
             }
-            .navigationTitle("假来电")
+            .navigationTitle("慌啥子嘛")
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("DeviceDidShake"))) { _ in
                 if shakeEnabled {
                     Task { try? await simulator.simulate(handle: handle, type: type, callerName: useCustom ? callerName : nil, delay: 0) }

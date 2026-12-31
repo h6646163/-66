@@ -7,6 +7,9 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources: [FakeCall]
+    dependencies:
+      - target: FakeCallWatch
+        embed: true
     info:
       path: FakeCall/Info.plist
       properties:
@@ -14,6 +17,9 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UIBackgroundModes: [voip]
+        NSCameraUsageDescription: 夜视仪需要相机深度扫描
+        NSNearbyInteractionUsageDescription: UWB测距找手表
+        NSBluetoothAlwaysUsageDescription: UWB测距
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qiqi.fakecall

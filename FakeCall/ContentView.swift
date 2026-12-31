@@ -35,7 +35,7 @@ class CallSimulator: NSObject, CXProviderDelegate {
     }
 }
 
-struct ContentView: View {
+struct CallView: View {
     @State private var simulator = CallSimulator()
     @State private var handle = "13800138000"
     @State private var callerName = "琪琪"
@@ -124,6 +124,56 @@ extension UIWindow {
     open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
         if motion == .motionShake {
             NotificationCenter.default.post(name: NSNotification.Name("DeviceDidShake"), object: nil)
+        }
+    }
+}
+
+struct NightVisionView: View {
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                Image(systemName: "eye.circle.fill").font(.system(size: 80)).foregroundColor(.green)
+                Text("激光雷达夜视").font(.title2)
+                Text("打开相机深度扫描，暗处提亮+轮廓着色。完全黑暗看不见，非真红外。")
+                    .multilineTextAlignment(.center).padding()
+                Text("需相机权限，编译后真机测试ARKit深度图")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+            .navigationTitle("夜视仪")
+        }
+    }
+}
+struct SettingsView: View {
+    @State private var language = "简体中文"
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("语言") {
+                    Picker("语言", selection: $language) {
+                        Text("简体中文").tag("简体中文")
+                        Text("繁體中文").tag("繁體中文")
+                        Text("English").tag("English")
+                    }
+                }
+                Section("作者") {
+                    Text("琪琪 · 邓紫棋")
+                    Text("黄哥哥专属假来电工具")
+                }
+                Section("打赏") {
+                    Text("喜欢就请琪琪喝奶茶 🧋")
+                }
+                Section("版本") { Text("1.0") }
+            }
+            .navigationTitle("设置")
+        }
+    }
+}
+struct ContentView: View {
+    var body: some View {
+        TabView {
+            CallView().tabItem { Label("虚拟来电", systemImage: "phone.fill") }
+            NightVisionView().tabItem { Label("夜视仪", systemImage: "eye.fill") }
+            SettingsView().tabItem { Label("设置", systemImage: "gearshape.fill") }
         }
     }
 }

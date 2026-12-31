@@ -2,6 +2,8 @@ import CallKit
 import SwiftUI
 import PhotosUI
 import UIKit
+import NearbyInteraction
+import WatchConnectivity
 
 @Observable
 class CallSimulator: NSObject, CXProviderDelegate {
@@ -173,7 +175,25 @@ struct ContentView: View {
         TabView {
             CallView().tabItem { Label("虚拟来电", systemImage: "phone.fill") }
             NightVisionView().tabItem { Label("夜视仪", systemImage: "eye.fill") }
+            UWBView().tabItem { Label("UWB测距", systemImage: "location.fill") }
             SettingsView().tabItem { Label("设置", systemImage: "gearshape.fill") }
+        }
+    }
+}
+
+struct UWBView: View {
+    @State private var distance = "未开始"
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                Image(systemName: "location.circle.fill").font(.system(size: 80)).foregroundColor(.blue)
+                Text("UWB测距找手表").font(.title2)
+                Text("距离：\(distance)")
+                Text("需手表App配合交换令牌，单方面扫描不行。S7支持U1。")
+                    .multilineTextAlignment(.center).padding()
+                Button("开始测距") { distance = "等待手表令牌…" }
+            }
+            .navigationTitle("UWB测距")
         }
     }
 }

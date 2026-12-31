@@ -1,6 +1,7 @@
 import CallKit
 import SwiftUI
 import PhotosUI
+import UIKit
 
 @Observable
 class CallSimulator: NSObject, CXProviderDelegate {
@@ -16,7 +17,13 @@ class CallSimulator: NSObject, CXProviderDelegate {
     private let provider = CXProvider(configuration: providerConfiguration)
     override init() { super.init(); provider.setDelegate(self, queue: nil) }
     func providerDidReset(_ provider: CXProvider) {}
-    func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) { action.fulfill() }
+    func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        action.fulfill()
+        if let name = UserDefaults.standard.string(forKey: "shortcutName"), !name.isEmpty,
+           let url = URL(string: "shortcuts://run-shortcut?name=\(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? name)") {
+            DispatchQueue.main.async { UIApplication.shared.open(url) }
+        }
+    }
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) { action.fulfill() }
     func simulate(handle: String, type: CXHandle.HandleType, callerName: String?, delay: Int) async throws {
         if delay > 0 { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000) }
@@ -39,6 +46,8 @@ struct ContentView: View {
     @State private var avatar: String = "👩"
     @State private var photoItem: PhotosPickerItem?
     @State private var customAvatar: Image?
+    @State private var shortcutName = ""
+    @State private var runShortcut = false
     var body: some View {
         NavigationStack {
             Form {
@@ -67,6 +76,10 @@ struct ContentView: View {
                             Task { if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) { customAvatar = Image(uiImage: ui) } }
                         }
                 }
+                Section("接听后运行快捷指令") {
+                    Toggle("启用", isOn: $runShortcut)
+                    if runShortcut { TextField("快捷指令名称", text: $shortcutName) }
+                }
                 Section("延迟") {
                     Stepper("延迟 \(delay) 秒", value: $delay, in: 0...100)
                 }
@@ -76,6 +89,7 @@ struct ContentView: View {
                             do {
                                 try await simulator.simulate(handle: handle, type: type, callerName: useCustom ? callerName : nil, delay: delay)
                                 msg = delay > 0 ? "已安排，\(delay)秒后来电" : "来电中"
+                                if runShortcut && !shortcutName.isEmpty { UserDefaults.standard.set(shortcutName, forKey: "shortcutName") }
                             } catch { msg = "失败: \(error)" }
                         }
                     }

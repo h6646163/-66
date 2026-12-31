@@ -1,5 +1,6 @@
 import CallKit
 import SwiftUI
+import PhotosUI
 
 @Observable
 class CallSimulator: NSObject, CXProviderDelegate {
@@ -35,6 +36,9 @@ struct ContentView: View {
     @State private var delay = 5
     @State private var type: CXHandle.HandleType = .phoneNumber
     @State private var msg = ""
+    @State private var avatar: String = "👩"
+    @State private var photoItem: PhotosPickerItem?
+    @State private var customAvatar: Image?
     var body: some View {
         NavigationStack {
             Form {
@@ -47,6 +51,21 @@ struct ContentView: View {
                     }
                     Toggle("自定义名字", isOn: $useCustom)
                     if useCustom { TextField("名字", text: $callerName) }
+                }
+                Section("头像") {
+                    HStack {
+                        ForEach(["👩","👨","👧","🧑"], id: \.self) { e in
+                            Text(e).font(.largeTitle).padding(6)
+                                .background(avatar == e ? Color.green.opacity(0.3) : Color.clear)
+                                .cornerRadius(12)
+                                .onTapGesture { avatar = e; customAvatar = nil }
+                        }
+                        if let customAvatar { customAvatar.resizable().scaledToFill().frame(width:44,height:44).clipShape(Circle()) }
+                    }
+                    PhotosPicker(selection: $photoItem, matching: .images) { Text("从相册选头像") }
+                        .onChange(of: photoItem) { _, item in
+                            Task { if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) { customAvatar = Image(uiImage: ui) } }
+                        }
                 }
                 Section("延迟") {
                     Stepper("延迟 \(delay) 秒", value: $delay, in: 0...100)

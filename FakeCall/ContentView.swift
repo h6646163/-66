@@ -1,0 +1,74 @@
+import CallKit
+import SwiftUI
+
+@Observable
+class CallSimulator: NSObject, CXProviderDelegate {
+    static private let providerConfiguration: CXProviderConfiguration = {
+        let c = CXProviderConfiguration()
+        c.maximumCallsPerCallGroup = 1
+        c.maximumCallGroups = 1
+        c.supportsVideo = false
+        c.supportedHandleTypes = [.phoneNumber, .emailAddress, .generic]
+        c.includesCallsInRecents = false
+        return c
+    }()
+    private let provider = CXProvider(configuration: providerConfiguration)
+    override init() { super.init(); provider.setDelegate(self, queue: nil) }
+    func providerDidReset(_ provider: CXProvider) {}
+    func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) { action.fulfill() }
+    func provider(_ provider: CXProvider, perform action: CXEndCallAction) { action.fulfill() }
+    func simulate(handle: String, type: CXHandle.HandleType, callerName: String?, delay: Int) async throws {
+        if delay > 0 { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000) }
+        let update = CXCallUpdate()
+        update.remoteHandle = CXHandle(type: type, value: handle)
+        update.localizedCallerName = callerName
+        update.hasVideo = false
+        try await provider.reportNewIncomingCall(with: UUID(), update: update)
+    }
+}
+
+struct ContentView: View {
+    @State private var simulator = CallSimulator()
+    @State private var handle = "13800138000"
+    @State private var callerName = "琪琪"
+    @State private var useCustom = true
+    @State private var delay = 5
+    @State private var type: CXHandle.HandleType = .phoneNumber
+    @State private var msg = ""
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("来电显示") {
+                    TextField("号码/账号", text: $handle)
+                    Picker("类型", selection: $type) {
+                        Text("电话").tag(CXHandle.HandleType.phoneNumber)
+                        Text("邮箱").tag(CXHandle.HandleType.emailAddress)
+                        Text("通用").tag(CXHandle.HandleType.generic)
+                    }
+                    Toggle("自定义名字", isOn: $useCustom)
+                    if useCustom { TextField("名字", text: $callerName) }
+                }
+                Section("延迟") {
+                    Stepper("延迟 \(delay) 秒", value: $delay, in: 0...100)
+                }
+                Section {
+                    Button("模拟来电") {
+                        Task {
+                            do {
+                                try await simulator.simulate(handle: handle, type: type, callerName: useCustom ? callerName : nil, delay: delay)
+                                msg = delay > 0 ? "已安排，\(delay)秒后来电" : "来电中"
+                            } catch { msg = "失败: \(error)" }
+                        }
+                    }
+                    if !msg.isEmpty { Text(msg) }
+                }
+            }
+            .navigationTitle("假来电")
+        }
+    }
+}
+
+@main
+struct FakeCallApp: App {
+    var body: some Scene { WindowGroup { ContentView() } }
+}

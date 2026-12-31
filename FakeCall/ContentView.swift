@@ -10,7 +10,7 @@ class CallSimulator: NSObject, CXProviderDelegate {
         c.maximumCallGroups = 1
         c.supportsVideo = false
         c.supportedHandleTypes = [.phoneNumber, .emailAddress, .generic]
-        c.includesCallsInRecents = false
+        c.includesCallsInRecents = true
         return c
     }()
     private let provider = CXProvider(configuration: providerConfiguration)

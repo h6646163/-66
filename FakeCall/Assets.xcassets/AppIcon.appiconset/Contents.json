@@ -2,7 +2,7 @@
   "images": [
     {
       "filename": "icon-light.png",
-      "idiom": "iphone",
+      "idiom": "universal","platform": "ios",
       "scale": "1x",
       "size": "1024x1024"
     },
@@ -14,7 +14,7 @@
         }
       ],
       "filename": "icon-dark.png",
-      "idiom": "iphone",
+      "idiom": "universal","platform": "ios",
       "scale": "1x",
       "size": "1024x1024"
     },
@@ -26,7 +26,7 @@
         }
       ],
       "filename": "icon-tinted.png",
-      "idiom": "iphone",
+      "idiom": "universal","platform": "ios",
       "scale": "1x",
       "size": "1024x1024"
     }

@@ -156,8 +156,8 @@ struct SettingsView: View {
                     }
                 }
                 Section("作者") {
-                    Text("琪琪 · 邓紫棋")
-                    Text("黄哥哥专属假来电工具")
+                    Text("作者：黄大爷")
+                    Text("署名：黄大爷 · 琪琪制作")
                 }
                 Section("打赏") {
                     Text("喜欢就请琪琪喝奶茶 🧋")

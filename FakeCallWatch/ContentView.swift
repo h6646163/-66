@@ -21,6 +21,8 @@ struct ContentView: View {
 class WatchDelegate: NSObject, WCSessionDelegate {
     static let shared = WatchDelegate()
     func session(_ s: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func sessionDidBecomeInactive(_ s: WCSession) {}
+    func sessionDidDeactivate(_ s: WCSession) {}
 }
 @main
 struct FakeCallWatchApp: App {
